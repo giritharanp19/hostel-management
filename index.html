@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hostel Management System</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Roboto, Arial, sans-serif; background: #f3f4f6; color: #1f2937; }
+
+    /* Navbar */
+    .navbar {
+      background: linear-gradient(90deg, #1e3a8a 0%, #1d4ed8 100%);
+      padding: 0 32px; height: 64px;
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); color: white;
+    }
+    .navbar-icon { width: 36px; height: 36px; background: rgba(255,255,255,0.2); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .navbar-icon svg { width: 20px; height: 20px; stroke: #fff; fill: none; stroke-width: 2; }
+
+    .page { max-width: 1200px; margin: 32px auto; padding: 0 20px; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 10px; margin-bottom: 24px; }
+    .tab-btn {
+      padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer;
+      background: #e5e7eb; color: #4b5563; font-weight: 600; font-size: 14px;
+    }
+    .tab-btn.active { background: #2563eb; color: white; }
+
+    /* Sections */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: #fff; border-radius: 12px; padding: 20px; border-left: 5px solid #3b82f6; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .stat-card:nth-child(2) { border-left-color: #10b981; }
+    .stat-card:nth-child(3) { border-left-color: #f59e0b; }
+    .stat-label { font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; margin-bottom: 8px; }
+    .stat-value { font-size: 32px; font-weight: 700; color: #111; }
+
+    /* Cards & Forms */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .card { background: #fff; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .card-title { font-size: 14px; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 20px; border-bottom: 1px solid #e5e7eb; padding-bottom: 10px; }
+    
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-full { grid-column: span 2; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 13px; font-weight: 500; color: #4b5563; }
+    .field input, .field select { padding: 10px 14px; font-size: 14px; border: 1px solid #d1d5db; border-radius: 8px; background: #f9fafb; outline: none; }
+    .field input:focus, .field select:focus { border-color: #2563eb; background: #fff; }
+    
+    .btn { padding: 10px 24px; font-size: 14px; font-weight: 500; border-radius: 8px; cursor: pointer; border: none; margin-top: 10px; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-secondary { background: #e5e7eb; color: #4b5563; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+    th { padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; background: #f9fafb; border-bottom: 1px solid #e5e7eb; }
+    td { padding: 12px 16px; border-bottom: 1px solid #f3f4f6; }
+    .badge { padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .badge-pending { background: #fef3c7; color: #d97706; }
+    .badge-done { background: #dcfce7; color: #15803d; }
+    .badge-room { background: #dbeafe; color: #1d4ed8; }
+
+    /* Toast */
+    #toast { display: none; position: fixed; bottom: 24px; right: 24px; background: #111; color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 13px; z-index: 9999; }
+    #toast.show { display: block; animation: fadeUp .3s ease; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-icon">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+  </div>
+  <span class="navbar-title">Hostel Management</span>
+</nav>
+
+<div class="page">
+  <!-- Tabs Navigation -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('students')">Student Management</button>
+    <button class="tab-btn" onclick="switchTab('services')">Services & Workers</button>
+  </div>
+
+  <!-- ==================== STUDENT SECTION ==================== -->
+  <div id="tab-students" class="section active">
+    
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Total students</div>
+        <div class="stat-value" id="stat-students">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Rooms available</div>
+        <div class="stat-value" id="stat-rooms">160</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Unassigned</div>
+        <div class="stat-value" id="stat-unassigned">0</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Add Student -->
+      <div class="card">
+        <div class="card-title">Add Student</div>
+        <div class="form-grid">
+          <div class="field"><label>Full Name</label><input type="text" id="name" placeholder="Name"></div>
+          <div class="field"><label>Email</label><input type="email" id="email" placeholder="Email"></div>
+          <div class="field"><label>Phone</label><input type="text" id="phone" placeholder="Phone"></div>
+          <div class="field"><label>Address</label><input type="text" id="address" placeholder="Address"></div>
+          <div class="field form-full"><label>Assign Room</label>
+            <select id="room_id"><option value="">Select Room</option></select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addStudent()">Add Student</button>
+      </div>
+
+      <!-- Student List -->
+      <div class="card">
+        <div class="card-title">Students List</div>
+        <input type="text" id="search" placeholder="Search..." oninput="filterTable()" style="width:100%; padding:8px; margin-bottom:10px; border:1px solid #ddd; border-radius:6px;">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Room</th></tr></thead>
+            <tbody id="studentTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SERVICE SECTION ==================== -->
+  <div id="tab-services" class="section">
+    
+    <div class="grid-2">
+      <!-- Manage Services & Workers (Side by Side) -->
+      <div class="card">
+        <div class="card-title">Add Service Type</div>
+        <div class="form-grid">
+          <div class="field"><label>Service Name</label><input type="text" id="s_name" placeholder="e.g. Cleaning"></div>
+          <div class="field"><label>Description</label><input type="text" id="s_desc" placeholder="Details"></div>
+        </div>
+        <button class="btn btn-primary" onclick="addService()">Add Service</button>
+        
+        <div style="margin-top:20px;">
+          <table>
+            <thead><tr><th>ID</th><th>Service Name</th></tr></thead>
+            <tbody id="serviceTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Add Worker</div>
+        <div class="form-grid">
+          <div class="field"><label>Name</label><input type="text" id="w_name" placeholder="Worker Name"></div>
+          <div class="field"><label>Phone</label><input type="text" id="w_phone" placeholder="Phone"></div>
+          <div class="field form-full"><label>Role</label><input type="text" id="w_role" placeholder="e.g. Electrician"></div>
+        </div>
+        <button class="btn btn-primary" onclick="addWorker()">Add Worker</button>
+        
+        <div style="margin-top:20px;">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Role</th></tr></thead>
+            <tbody id="workerTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Assign Service -->
+    <div class="card">
+      <div class="card-title">Assign Service Task</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Select Room</label>
+          <select id="a_room"><option value="">Select Room</option></select>
+        </div>
+        <div class="field">
+          <label>Select Service</label>
+          <select id="a_service"><option value="">Select Service</option></select>
+        </div>
+        <div class="field">
+          <label>Select Worker</label>
+          <select id="a_worker"><option value="">Select Worker</option></select>
+        </div>
+        <div class="field" style="display:flex; align-items:flex-end;">
+          <button class="btn btn-primary" onclick="addAssignment()">Assign Task</button>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Room</th><th>Service</th><th>Worker</th><th>Status</th><th>Date</th></tr>
+          </thead>
+          <tbody id="assignmentTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const API = "http://localhost:3000";
+  let allStudents = [];
+  let allRooms = [];
+
+  // --- Tab Switching ---
+  function switchTab(tabName) {
+    document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    
+    document.getElementById('tab-' + tabName).classList.add('active');
+    event.target.classList.add('active');
+
+    if(tabName === 'services') loadServiceData();
+  }
+
+  // --- Toast ---
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 3000);
+  }
+
+  // --- Initialization ---
+  async function init() {
+    try {
+      const [roomsRes, studentsRes] = await Promise.all([
+        fetch(API + "/rooms"),
+        fetch(API + "/students")
+      ]);
+      allRooms = await roomsRes.json();
+      allStudents = await studentsRes.json();
+
+      populateRoomDropdowns();
+      renderStudentTable();
+      updateStats();
+    } catch (e) { console.error(e); }
+  }
+
+  // --- Student Logic ---
+  function updateStats() {
+    const total = allStudents.length;
+    const unassigned = allStudents.filter(s => !s.room_id).length;
+    const fullRooms = allRooms.filter(r => r.occupied >= 4).length;
+    
+    document.getElementById("stat-students").textContent = total;
+    document.getElementById("stat-unassigned").textContent = unassigned;
+    document.getElementById("stat-rooms").textContent = allRooms.length - fullRooms;
+  }
+
+  function populateRoomDropdowns() {
+    const studentDD = document.getElementById("room_id");
+    const assignDD = document.getElementById("a_room");
+    
+    studentDD.innerHTML = `<option value="">Select Room</option>`;
+    assignDD.innerHTML = `<option value="">Select Room</option>`;
+
+    allRooms.forEach(r => {
+      const occ = r.occupied || 0;
+      const isFull = occ >= 4;
+
+      // Student Dropdown (Disable if full)
+      let opt1 = document.createElement("option");
+      opt1.value = r.room_id;
+      opt1.textContent = `Room ${r.room_number} (${occ}/4)`;
+      if(isFull) opt1.disabled = true;
+      studentDD.appendChild(opt1);
+
+      // Assignment Dropdown (Always available)
+      let opt2 = document.createElement("option");
+      opt2.value = r.room_id;
+      opt2.textContent = `Room ${r.room_number}`;
+      assignDD.appendChild(opt2);
+    });
+  }
+
+  function renderStudentTable() {
+    const tbody = document.getElementById("studentTable");
+    tbody.innerHTML = allStudents.map(s => `
+      <tr>
+        <td>#${s.student_id}</td>
+        <td>${s.name}</td>
+        <td>${s.email}</td>
+        <td><span class="badge badge-room">${s.room_number || 'None'}</span></td>
+      </tr>
+    `).join("");
+  }
+
+  async function addStudent() {
+    const payload = {
+      name: document.getElementById("name").value,
+      email: document.getElementById("email").value,
+      phone: document.getElementById("phone").value,
+      address: document.getElementById("address").value,
+      room_id: document.getElementById("room_id").value || null
+    };
+    
+    try {
+      const res = await fetch(API + "/addStudent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      showToast(data.message || "Added!");
+      init(); // Reload
+    } catch(e) { showToast("Error adding student"); }
+  }
+
+  // --- Service Logic ---
+  async function loadServiceData() {
+    // Load Services
+    const services = await (await fetch(API + "/services")).json();
+    const servTable = document.getElementById("serviceTable");
+    const servDD = document.getElementById("a_service");
+    
+    servDD.innerHTML = `<option value="">Select Service</option>`;
+    servTable.innerHTML = services.map(s => `<tr><td>${s.service_id}</td><td>${s.service_name}</td></tr>`).join("");
+    services.forEach(s => servDD.innerHTML += `<option value="${s.service_id}">${s.service_name}</option>`);
+
+    // Load Workers
+    const workers = await (await fetch(API + "/workers")).json();
+    const workTable = document.getElementById("workerTable");
+    const workDD = document.getElementById("a_worker");
+    
+    workDD.innerHTML = `<option value="">Select Worker</option>`;
+    workTable.innerHTML = workers.map(w => `<tr><td>${w.worker_id}</td><td>${w.name}</td><td>${w.role}</td></tr>`).join("");
+    workers.forEach(w => workDD.innerHTML += `<option value="${w.worker_id}">${w.name}</option>`);
+
+    // Load Assignments
+    const assigns = await (await fetch(API + "/assignments")).json();
+    const assignTable = document.getElementById("assignmentTable");
+    assignTable.innerHTML = assigns.map(a => `
+      <tr>
+        <td>#${a.assignment_id}</td>
+        <td>${a.room_number || 'N/A'}</td>
+        <td>${a.service_name || 'N/A'}</td>
+        <td>${a.worker_name || 'N/A'}</td>
+        <td><span class="badge ${a.status === 'Pending' ? 'badge-pending' : 'badge-done'}">${a.status}</span></td>
+        <td>${new Date(a.request_date).toLocaleDateString()}</td>
+      </tr>
+    `).join("");
+  }
+
+  async function addService() {
+    const payload = { 
+      service_name: document.getElementById("s_name").value, 
+      description: document.getElementById("s_desc").value 
+    };
+    await fetch(API + "/addService", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload) });
+    showToast("Service Added");
+    loadServiceData();
+  }
+
+  async function addWorker() {
+    const payload = { 
+      name: document.getElementById("w_name").value, 
+      phone: document.getElementById("w_phone").value, 
+      role: document.getElementById("w_role").value 
+    };
+    await fetch(API + "/addWorker", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload) });
+    showToast("Worker Added");
+    loadServiceData();
+  }
+
+  async function addAssignment() {
+    const payload = {
+      room_id: document.getElementById("a_room").value,
+      service_id: document.getElementById("a_service").value,
+      worker_id: document.getElementById("a_worker").value
+    };
+    await fetch(API + "/addAssignment", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload) });
+    showToast("Task Assigned");
+    loadServiceData();
+  }
+
+  init();
+</script>
+</body>
+</html>
